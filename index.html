@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>day 25</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Special+Elite&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #0c2a22;
+    --pine: #14503a;
+    --red: #c8102e;
+    --gold: #ffd25a;
+    --snow: #f7fbff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; background: var(--night); }
+  body {
+    margin: 0; min-height: 100vh; overflow-x: hidden;
+    color: var(--snow); text-align: center;
+    font-family: "Special Elite", "Courier New", monospace;
+    background: linear-gradient(var(--night), var(--pine));
+  }
+  /* falling snow */
+  body::before {
+    content: ""; position: fixed; inset: -200px 0 0; pointer-events: none; z-index: 5;
+    background-image:
+      radial-gradient(circle, #fff 2px, transparent 3px),
+      radial-gradient(circle, rgba(255,255,255,.7) 1.5px, transparent 2.5px);
+    background-size: 100px 200px, 67px 100px;
+    background-position: 0 0, 30px 40px;
+    animation: snow 9s linear infinite;
+    opacity: .6;
+  }
+  @keyframes snow { to { transform: translateY(200px); } }
+
+  main { max-width: 420px; margin: 0 auto; padding: 32px 16px 50px; }
+  h1 {
+    margin: 0; font-family: "Mountains of Christmas", cursive;
+    font-size: clamp(4rem, 22vw, 6rem); line-height: 1;
+    color: var(--gold); text-shadow: 4px 4px 0 var(--red);
+  }
+  p { margin: 10px 0; }
+  #status { min-height: 1.5em; }
+
+  /* the present */
+  .gift {
+    display: block; position: relative; width: 220px; height: 220px;
+    margin: 60px auto 26px; padding: 0; background: none; border: 0;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+  }
+  .gift:disabled { cursor: default; }
+  .gift:focus-visible { outline: 3px dashed var(--gold); outline-offset: 8px; }
+  .box, .lid {
+    position: absolute; display: block;
+    background: linear-gradient(90deg, transparent 42%, var(--gold) 42% 58%, transparent 58%), var(--red);
+  }
+  .box { left: 12px; right: 12px; bottom: 0; height: 155px; border-radius: 0 0 8px 8px; }
+  .lid { left: 0; right: 0; top: 35px; height: 40px; border-radius: 6px; box-shadow: 0 6px 0 rgba(0,0,0,.25); transition: transform .5s; }
+  /* bow */
+  .lid::before, .lid::after {
+    content: ""; position: absolute; bottom: 100%; width: 48px; height: 30px;
+    border: 10px solid var(--gold); border-radius: 50%;
+  }
+  .lid::before { right: 50%; transform: rotate(18deg); }
+  .lid::after { left: 50%; transform: rotate(-18deg); }
+  .gift.unwrapped .lid { transform: translate(34px, -55px) rotate(20deg); }
+
+  .clock { display: flex; justify-content: center; gap: 8px; }
+  .clock div { width: 72px; height: 72px; padding-top: 14px; border-radius: 50%; background: var(--red); border: 3px solid var(--gold); }
+  .clock b { display: block; font-size: 1.5rem; }
+  .clock span { display: block; font-size: .7rem; }
+
+  .tag { padding: 16px 12px; background: var(--snow); color: var(--night); border: 3px dashed var(--red); border-radius: 12px; }
+  .tag input { width: 100%; padding: 10px; font: inherit; font-size: 1rem; text-align: center; border: 2px solid var(--pine); border-radius: 6px; }
+  .copy {
+    width: 100%; margin-top: 10px; padding: 10px;
+    font: 700 1.5rem "Mountains of Christmas", cursive;
+    color: var(--snow); background: var(--red); border: 0; border-radius: 6px; cursor: pointer;
+  }
+  .tiny { font-size: .8rem; }
+  @media (prefers-reduced-motion: reduce) { body::before { animation: none; } .lid { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>day 25</h1>
+  <p>of 31! merry christmas</p>
+
+  <button class="gift" id="gift" type="button" aria-label="open the present" disabled>
+    <span class="box"></span>
+    <span class="lid"></span>
+  </button>
+
+  <p id="status" aria-live="polite">not opening until the 25th of december</p>
+
+  <div class="clock" id="clock" role="timer">
+    <div><b id="cd">0</b><span>days</span></div>
+    <div><b id="ch">00</b><span>hours</span></div>
+    <div><b id="cm">00</b><span>min</span></div>
+    <div><b id="cs">00</b><span>sec</span></div>
+  </div>
+
+  <div class="tag" id="tag" hidden>
+    <p>ur present</p>
+    <input id="gamelink" type="text" readonly aria-label="link" value="https://aliceinchains94.github.io/callochristmas/">
+    <button class="copy" id="copyBtn" type="button">copy it</button>
+    <p class="tiny">paste it into your browser<br>(or press and hold the box to copy)</p>
+  </div>
+</main>
+
+<script>
+
+  var UNLOCK = new Date("2026-12-25T00:00:00+03:00");
+
+
+  var PREVIEW = false;
+
+
+
+  function el(id) { return document.getElementById(id); }
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+
+  var isOpen = false;
+  var timer = null;
+
+  function showOpen() {
+    isOpen = true;
+    clearInterval(timer);
+    el("clock").hidden = true;
+    el("gift").disabled = false;
+    el("status").textContent = "tap the present to unwrap it";
+  }
+
+  function tick() {
+    if (isOpen) return;
+    var left = UNLOCK.getTime() - Date.now();
+    if (PREVIEW || left <= 0) { showOpen(); return; }
+    var s = Math.floor(left / 1000);
+    el("cd").textContent = Math.floor(s / 86400);
+    el("ch").textContent = pad(Math.floor(s % 86400 / 3600));
+    el("cm").textContent = pad(Math.floor(s % 3600 / 60));
+    el("cs").textContent = pad(s % 60);
+  }
+
+  timer = setInterval(tick, 1000);
+  tick();
+
+  el("gift").addEventListener("click", function () {
+    this.classList.add("unwrapped");
+    el("status").textContent = "ho ho ho!";
+    el("tag").hidden = false;
+    el("tag").scrollIntoView({ block: "nearest" });
+  });
+
+  el("copyBtn").addEventListener("click", function () {
+    var btn = this;
+    var input = el("gamelink");
+    function done(ok) {
+      btn.textContent = ok ? "copied!" : "press and hold the box to copy";
+    }
+    function fallback() {
+      input.focus();
+      input.select();
+      input.setSelectionRange(0, 9999);
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) {}
+      done(ok);
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(input.value).then(function () { done(true); }, fallback);
+    } else {
+      fallback();
+    }
+  });
+</script>
+</body>
+</html>
